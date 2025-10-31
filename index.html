@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App de Clima — Gu</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: linear-gradient(180deg,#0a1524,#081b2b);
+  --card: rgba(15,23,36,0.75);
+  --text: #e6eef8;
+  --muted: #9fb0c8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --shadow: rgba(0,0,0,0.6);
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+body {
+  font-family:'Poppins',sans-serif;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  overflow:hidden;
+  background: var(--bg);
+  position:relative;
+  color:var(--text);
+}
+
+/* Container de nuvens */
+.clouds {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  overflow:hidden;
+}
+
+/* Nuvem individual */
+.cloud {
+  position:absolute;
+  background: rgba(255,255,255,0.15);
+  border-radius:50%;
+  filter: blur(12px);
+  opacity:0.3;
+  will-change: transform;
+}
+
+/* App container */
+.app {
+  width:100%;
+  max-width:720px;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+  position:relative;
+  z-index:1;
+}
+
+/* Header */
+header {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  align-items:center;
+  justify-content:space-between;
+  background: var(--card);
+  padding:18px 22px;
+  border-radius:20px;
+  backdrop-filter: blur(10px);
+  box-shadow:0 12px 40px var(--shadow);
+}
+header h1 { font-size:1.5rem; font-weight:700; }
+header small { color:var(--muted); display:block; margin-top:4px; }
+
+.search { display:flex; gap:12px; }
+input[type="search"] {
+  padding:12px 16px;
+  border-radius:14px;
+  border:none;
+  background:#071422;
+  color:var(--text);
+  font-size:0.95rem;
+  outline:none;
+}
+input[type="search"]:focus { box-shadow:0 6px 20px var(--shadow); }
+
+button {
+  padding:12px 18px;
+  border-radius:14px;
+  border:none;
+  background: var(--accent);
+  color:#fff;
+  font-weight:600;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+button:hover { background: var(--accent-hover); }
+
+/* Main */
+main {
+  background: var(--card);
+  padding:28px;
+  border-radius:24px;
+  box-shadow:0 15px 50px var(--shadow);
+  position:relative;
+  overflow:hidden;
+}
+
+.card {
+  display:grid;
+  grid-template-columns:1fr 160px;
+  gap:28px;
+  align-items:center;
+}
+
+.location { font-weight:700; font-size:1.6rem; margin-bottom:6px; }
+.desc { color:var(--muted); font-size:1.1rem; margin-bottom:14px; text-transform:capitalize; }
+.temp {
+  font-size:4rem; font-weight:700;
+  background: linear-gradient(90deg,#2563eb,#1d4ed8);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.meta { display:flex; gap:18px; color:var(--muted); font-size:0.95rem; flex-wrap:wrap; }
+.icon { display:flex; align-items:center; justify-content:center; }
+img.weather-icon { width:130px; height:130px; }
+
+footer { margin-top:20px; color:var(--muted); font-size:0.85rem; text-align:center; }
+#msg { color:#f87171; font-size:0.95rem; margin-top:14px; text-align:center; }
+
+.loader {
+  display:none;
+  position:absolute;
+  inset:0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(6px);
+  align-items:center;
+  justify-content:center;
+  border-radius:24px;
+}
+.loader::after {
+  content:"";
+  width:56px;
+  height:56px;
+  border:5px solid var(--accent);
+  border-top-color:transparent;
+  border-radius:50%;
+  animation: spin 1s linear infinite;
+}
+.local{
+    display: ;
+}
+@keyframes spin{ to { transform: rotate(360deg); } }
+
+@media(max-width:540px){
+  .card{ grid-template-columns:1fr; text-align:center; gap:18px; }
+  .temp{ font-size:2.8rem; }
+  img.weather-icon{ width:100px; height:100px; }
+  header{ flex-direction:column; align-items:stretch; padding:14px; }
+  .search{ width:100%; justify-content:center; margin-top:10px; }
+  input[type="search"]{ flex:1; }
+}
+</style>
+</head>
+<body>
+
+<div class="clouds" id="clouds"></div>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>🌤️ App de Clima — tempo em tempo real</h1>
+      <small>Pesquise por cidade ou use sua localização</small>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Ex: São Paulo" aria-label="cidade"/>
+      <button id="searchBtn">🔍 Buscar</button>
+      <button id="locBtn" title="Usar minha localização" class="local">📍 Local</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="card" class="card" aria-live="polite">
+      <div>
+        <div class="location" id="location">—</div>
+        <div class="desc" id="desc">—</div>
+        <div style="display:flex;align-items:baseline;gap:12px;margin-top:8px;flex-wrap:wrap;">
+          <div class="temp" id="temp">--°C</div>
+          <div style="font-size:0.95rem;color:var(--muted)" id="feels">—</div>
+        </div>
+        <div class="meta">
+          <div id="humidity">Umidade: —</div>
+          <div id="wind">Vento: —</div>
+          <div id="pressure">Pressão: —</div>
+        </div>
+      </div>
+      <div class="icon">
+        <img id="icon" class="weather-icon" src="" alt="ícone do tempo"/>
+      </div>
+    </div>
+    <div class="loader" id="loader"></div>
+    <div id="msg"></div>
+    <footer><small>Dica: insira cidade e país para resultados melhores (ex: "Lisboa, PT").</small></footer>
+  </main>
+</div>
+
+<script>
+// ================= CLOUDS DYNAMICS =================
+const cloudsContainer = document.getElementById('clouds');
+
+function createCloud() {
+  const cloud = document.createElement('div');
+  cloud.classList.add('cloud');
+
+  // random size
+  const width = 150 + Math.random() * 250; // 150-400px
+  const height = width * (0.25 + Math.random() * 0.4); // altura proporcional
+  cloud.style.width = width + 'px';
+  cloud.style.height = height + 'px';
+
+  // random vertical position
+  cloud.style.top = Math.random() * 80 + '%';
+  cloud.style.left = '-'+width+'px';
+
+  // random speed
+  const speed = 20 + Math.random() * 40; // px por segundo
+  const duration = (window.innerWidth + width) / speed; // tempo de atravessar tela
+  cloud.dataset.duration = duration;
+
+  cloudsContainer.appendChild(cloud);
+
+  let start = null;
+  function animate(timestamp) {
+    if(!start) start = timestamp;
+    const elapsed = (timestamp - start)/1000;
+    const progress = elapsed / duration;
+    cloud.style.transform = `translateX(${progress * (window.innerWidth + width)}px)`;
+    if(progress < 1){
+      requestAnimationFrame(animate);
+    } else {
+      cloudsContainer.removeChild(cloud);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// criar nuvens continuamente
+setInterval(createCloud, 1500); // a cada 1,5s uma nuvem nova
+for(let i=0;i<5;i++) createCloud(); // nuvens iniciais
+
+// ================= WEATHER APP =================
+const API_KEY="ac6445cd24e7aadbc7001f33678f56ce";
+const BY_CITY=city=>`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric&lang=pt_br`;
+const BY_COORDS=(lat,lon)=>`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=pt_br`;
+const ICON_URL=icon=>`https://openweathermap.org/img/wn/${icon}@2x.png`;
+
+const $=id=>document.getElementById(id);
+const msg=$('msg'), loader=$('loader'), searchBtn=$('searchBtn'), locBtn=$('locBtn'), qInput=$('q');
+
+function showLoading(show){ loader.style.display=show?'flex':'none'; searchBtn.disabled=show; locBtn.disabled=show; }
+function showMessage(text,error=false){ msg.textContent=text; msg.style.color=error?'#f87171':'#9fb0c8'; }
+function capitalize(s){ return s?s[0].toUpperCase()+s.slice(1):''; }
+
+function renderWeather(d){
+  $('location').textContent=`${d.name}, ${d.sys?.country||''}`;
+  $('desc').textContent=capitalize(d.weather?.[0]?.description||'-');
+  $('temp').textContent=Math.round(d.main.temp)+'°C';
+  $('feels').textContent='Sensação: '+Math.round(d.main.feels_like)+'°C';
+  $('humidity').textContent='Umidade: '+d.main.humidity+'%';
+  $('wind').textContent='Vento: '+d.wind.speed+' m/s';
+  $('pressure').textContent='Pressão: '+d.main.pressure+' hPa';
+  $('icon').src=ICON_URL(d.weather?.[0]?.icon);
+  $('icon').alt=d.weather?.[0]?.description||'ícone';
+}
+
+async function fetchByCity(city){
+  if(!city) return showMessage('Digite o nome de uma cidade.',true);
+  try{
+    showLoading(true);
+    const res=await fetch(BY_CITY(city));
+    const data=await res.json();
+    if(res.status===401) throw new Error('Chave de API inválida');
+    if(res.status===404) throw new Error('Cidade não encontrada');
+    renderWeather(data); showMessage('');
+  }catch(e){ showMessage(e.message,true); }
+  finally{ showLoading(false); }
+}
+
+async function fetchByCoords(lat,lon){
+  try{
+    showLoading(true);
+    const res=await fetch(BY_COORDS(lat,lon));
+    const data=await res.json();
+    renderWeather(data); showMessage('');
+  }catch(e){ showMessage(e.message,true); }
+  finally{ showLoading(false); }
+}
+
+searchBtn.addEventListener('click',()=>fetchByCity(qInput.value.trim()));
+qInput.addEventListener('keydown',e=>{ if(e.key==='Enter') fetchByCity(qInput.value.trim()); });
+locBtn.addEventListener('click',()=>{
+  if(!navigator.geolocation) return showMessage('Seu navegador não suporta geolocalização',true);
+  navigator.geolocation.getCurrentPosition(pos=>fetchByCoords(pos.coords.latitude,pos.coords.longitude),
+  err=>showMessage('Não foi possível obter localização: '+err.message,true));
+});
+
+fetchByCity('São Paulo, BR');
+</script>
+
+</body>
+</html>
